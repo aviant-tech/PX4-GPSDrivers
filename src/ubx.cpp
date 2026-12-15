@@ -2201,6 +2201,7 @@ GPSDriverUBX::payloadRxDone()
 
 		_gps_position->spoofing_state = (_buf.payload_rx_nav_status.flags2 & UBX_RX_NAV_STATUS_SPOOFDETSTATE_MASK) >>
 						UBX_RX_NAV_STATUS_SPOOFDETSTATE_SHIFT;
+		_receiver_status.time_since_reset = _buf.payload_rx_nav_status.msss;
 
 		ret = 1;
 		break;
@@ -2440,6 +2441,21 @@ GPSDriverUBX::payloadRxDone()
 		UBX_TRACE_RXMSG("Rx MON-SYS");
 
 		_gps_position->cpu_load = _buf.payload_rx_mon_sys.cpuLoad;
+		_receiver_status.cpu_load = _buf.payload_rx_mon_sys.cpuLoad;
+		_receiver_status.cpu_load_max = _buf.payload_rx_mon_sys.cpuLoadMax;
+		_receiver_status.mem_usage = _buf.payload_rx_mon_sys.memUsage;
+		_receiver_status.mem_usage_max = _buf.payload_rx_mon_sys.memUsageMax;
+		_receiver_status.io_usage = _buf.payload_rx_mon_sys.ioUsage;
+		_receiver_status.boot_type = _buf.payload_rx_mon_sys.bootType;
+		_receiver_status.run_time = _buf.payload_rx_mon_sys.runTime;
+		_receiver_status.io_usage_max = _buf.payload_rx_mon_sys.ioUsageMax;
+		_receiver_status.notice_count = _buf.payload_rx_mon_sys.noticeCount;
+		_receiver_status.warn_count = _buf.payload_rx_mon_sys.warnCount;
+		_receiver_status.error_count = _buf.payload_rx_mon_sys.errorCount;
+		_receiver_status.temperature = _buf.payload_rx_mon_sys.tempValue;
+
+		// MON-SYS comes at 1 Hz: publish the receiver status, with the latest NAV-STATUS msss
+		gotReceiverStatus(_receiver_status);
 
 		ret = 1;
 		break;

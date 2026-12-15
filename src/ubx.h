@@ -1266,6 +1266,7 @@ private:
 	const int32_t _uart2_baudrate;
 	bool _disabled_rover_mode{false};
 	bool _jamming_state_inhibited{false};
+	sensor_gnss_receiver_s _receiver_status{};
 };
 
 
