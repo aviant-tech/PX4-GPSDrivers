@@ -730,6 +730,18 @@ int GPSDriverUBX::configureDevice(const GPSConfig &config, const int32_t uart2_b
 
 	waitForAck(UBX_MSG_CFG_VALSET, UBX_CONFIG_TIMEOUT, false);
 
+	// Receiver INF-ERROR/WARNING text messages, which this driver prints. See the ZED-F9P Integration
+	// manual (UBX-18010802), 3.1.4.2 Message output configuration. The NAK is not fatal, so a receiver
+	// rejecting the key still configures.
+	cfg_valset_msg_size = initCfgValset();
+	cfgValsetPort(UBX_CFG_KEY_INFMSG_UBX_I2C, UBX_CFG_INFMSG_ERROR | UBX_CFG_INFMSG_WARNING, cfg_valset_msg_size);
+
+	if (!sendMessage(UBX_MSG_CFG_VALSET, (uint8_t *)&_buf, cfg_valset_msg_size)) {
+		return -1;
+	}
+
+	waitForAck(UBX_MSG_CFG_VALSET, UBX_CONFIG_TIMEOUT, false);
+
 	if (_interface == Interface::UART || _interface == Interface::SPI) {
 
 		// Enable/Disable GPS protocols at I2C interface
