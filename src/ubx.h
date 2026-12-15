@@ -1261,7 +1261,7 @@ private:
 
 	RTCMParsing *_rtcm_parsing{nullptr};
 
-	const UBXMode _mode;
+	UBXMode _mode; ///< not const: enableUbxMBRover() turns a Normal mode driver into RoverWithMovingBase
 	const float _heading_offset;
 	const int32_t _uart2_baudrate;
 	bool _disabled_rover_mode{false};

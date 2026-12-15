@@ -2788,6 +2788,16 @@ bool GPSDriverUBX::enableUbxMBRover()
 	// Disable RTCM input from flight controller (UART1)
 	cfgValset<uint8_t>(UBX_CFG_KEY_CFG_UART1INPROT_RTCM3X, 0, cfg_valset_msg_size);
 
+	// A driver configured in Normal mode never set the UART2 baudrate/framing or the rover rate,
+	// so set them here with the same values configure() uses for RoverWithMovingBase.
+	if (_mode == UBXMode::Normal) {
+		cfgValset<uint8_t>(UBX_CFG_KEY_CFG_UART2_STOPBITS, 1, cfg_valset_msg_size);
+		cfgValset<uint8_t>(UBX_CFG_KEY_CFG_UART2_DATABITS, 0, cfg_valset_msg_size);
+		cfgValset<uint8_t>(UBX_CFG_KEY_CFG_UART2_PARITY, 0, cfg_valset_msg_size);
+		cfgValset<uint32_t>(UBX_CFG_KEY_CFG_UART2_BAUDRATE, _uart2_baudrate, cfg_valset_msg_size);
+		cfgValset<uint16_t>(UBX_CFG_KEY_RATE_MEAS, 125, cfg_valset_msg_size); // 8Hz for heading, as in configure()
+	}
+
 	if (!sendMessage(UBX_MSG_CFG_VALSET, (uint8_t *)&_buf, cfg_valset_msg_size)) {
 		UBX_WARN("Error: enableUbxMBRover() failed to send UBX_MSG_CFG_VALSET (%d)", errno);
 		return false;
@@ -2797,6 +2807,12 @@ bool GPSDriverUBX::enableUbxMBRover()
 	if (!softResetPosition()) {
 		UBX_WARN("Error: enableUbxMBRover() failed to reset receiver (%d)", errno);
 		return false;
+	}
+
+	// From now on parse RELPOSNED into heading and don't inject RTCM from the flight controller,
+	// exactly as for a driver that was created in RoverWithMovingBase mode.
+	if (_mode == UBXMode::Normal) {
+		_mode = UBXMode::RoverWithMovingBase;
 	}
 
 	_disabled_rover_mode = false;
