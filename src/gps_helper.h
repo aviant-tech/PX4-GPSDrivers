@@ -109,6 +109,14 @@ enum class GPSCallbackType {
 	 * return: ignored
 	 */
 	setClock,
+
+	/**
+	 * Got the receiver health/diagnostics status (1 Hz).
+	 * data1: pointer to a sensor_gnss_receiver_s
+	 * data2: sizeof(sensor_gnss_receiver_s)
+	 * return: ignored
+	 */
+	gotReceiverStatus,
 };
 
 enum class GPSRestartType {
@@ -299,6 +307,12 @@ protected:
 	void gotRelativePositionMessage(sensor_gnss_relative_s &gnss_relative)
 	{
 		_callback(GPSCallbackType::gotRelativePositionMessage, &gnss_relative, sizeof(sensor_gnss_relative_s), _callback_user);
+	}
+
+	/** got the receiver health/diagnostics status from the device */
+	void gotReceiverStatus(sensor_gnss_receiver_s &receiver_status)
+	{
+		_callback(GPSCallbackType::gotReceiverStatus, &receiver_status, sizeof(sensor_gnss_receiver_s), _callback_user);
 	}
 
 	void setClock(timespec &t)

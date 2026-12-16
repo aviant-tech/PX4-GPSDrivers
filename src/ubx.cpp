@@ -730,6 +730,18 @@ int GPSDriverUBX::configureDevice(const GPSConfig &config, const int32_t uart2_b
 
 	waitForAck(UBX_MSG_CFG_VALSET, UBX_CONFIG_TIMEOUT, false);
 
+	// Receiver INF-ERROR/WARNING text messages, which this driver prints. See the ZED-F9P Integration
+	// manual (UBX-18010802), 3.1.4.2 Message output configuration. The NAK is not fatal, so a receiver
+	// rejecting the key still configures.
+	cfg_valset_msg_size = initCfgValset();
+	cfgValsetPort(UBX_CFG_KEY_INFMSG_UBX_I2C, UBX_CFG_INFMSG_ERROR | UBX_CFG_INFMSG_WARNING, cfg_valset_msg_size);
+
+	if (!sendMessage(UBX_MSG_CFG_VALSET, (uint8_t *)&_buf, cfg_valset_msg_size)) {
+		return -1;
+	}
+
+	waitForAck(UBX_MSG_CFG_VALSET, UBX_CONFIG_TIMEOUT, false);
+
 	if (_interface == Interface::UART || _interface == Interface::SPI) {
 
 		// Enable/Disable GPS protocols at I2C interface
@@ -2201,6 +2213,7 @@ GPSDriverUBX::payloadRxDone()
 
 		_gps_position->spoofing_state = (_buf.payload_rx_nav_status.flags2 & UBX_RX_NAV_STATUS_SPOOFDETSTATE_MASK) >>
 						UBX_RX_NAV_STATUS_SPOOFDETSTATE_SHIFT;
+		_receiver_status.time_since_reset = _buf.payload_rx_nav_status.msss;
 
 		ret = 1;
 		break;
@@ -2440,6 +2453,21 @@ GPSDriverUBX::payloadRxDone()
 		UBX_TRACE_RXMSG("Rx MON-SYS");
 
 		_gps_position->cpu_load = _buf.payload_rx_mon_sys.cpuLoad;
+		_receiver_status.cpu_load = _buf.payload_rx_mon_sys.cpuLoad;
+		_receiver_status.cpu_load_max = _buf.payload_rx_mon_sys.cpuLoadMax;
+		_receiver_status.mem_usage = _buf.payload_rx_mon_sys.memUsage;
+		_receiver_status.mem_usage_max = _buf.payload_rx_mon_sys.memUsageMax;
+		_receiver_status.io_usage = _buf.payload_rx_mon_sys.ioUsage;
+		_receiver_status.boot_type = _buf.payload_rx_mon_sys.bootType;
+		_receiver_status.run_time = _buf.payload_rx_mon_sys.runTime;
+		_receiver_status.io_usage_max = _buf.payload_rx_mon_sys.ioUsageMax;
+		_receiver_status.notice_count = _buf.payload_rx_mon_sys.noticeCount;
+		_receiver_status.warn_count = _buf.payload_rx_mon_sys.warnCount;
+		_receiver_status.error_count = _buf.payload_rx_mon_sys.errorCount;
+		_receiver_status.temperature = _buf.payload_rx_mon_sys.tempValue;
+
+		// MON-SYS comes at 1 Hz: publish the receiver status, with the latest NAV-STATUS msss
+		gotReceiverStatus(_receiver_status);
 
 		ret = 1;
 		break;
@@ -2448,6 +2476,7 @@ GPSDriverUBX::payloadRxDone()
 		UBX_TRACE_RXMSG("Rx MON-RF");
 
 		_gps_position->noise_per_ms		= _buf.payload_rx_mon_rf.block[0].noisePerMS;
+		_gps_position->automatic_gain_control	= _buf.payload_rx_mon_rf.block[0].agcCnt;
 		_gps_position->jamming_indicator	= _buf.payload_rx_mon_rf.block[0].jamInd;
 		_gps_position->jamming_state		= _buf.payload_rx_mon_rf.block[0].flags;
 

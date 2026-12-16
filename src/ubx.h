@@ -357,6 +357,9 @@
 
 #define UBX_CFG_KEY_MSGOUT_UBX_MON_RF_I2C        0x20910359
 #define UBX_CFG_KEY_MSGOUT_UBX_MON_SYS_I2C       0x2091069d
+#define UBX_CFG_KEY_INFMSG_UBX_I2C               0x20920001
+#define UBX_CFG_INFMSG_ERROR                     0x01
+#define UBX_CFG_INFMSG_WARNING                   0x02
 #define UBX_CFG_KEY_MSGOUT_UBX_NAV_SVIN_I2C      0x20910088
 #define UBX_CFG_KEY_MSGOUT_UBX_NAV_SAT_I2C       0x20910015
 #define UBX_CFG_KEY_MSGOUT_UBX_NAV_STATUS_I2C    0x2091001a
@@ -1266,6 +1269,7 @@ private:
 	const int32_t _uart2_baudrate;
 	bool _disabled_rover_mode{false};
 	bool _jamming_state_inhibited{false};
+	sensor_gnss_receiver_s _receiver_status{};
 };
 
 
