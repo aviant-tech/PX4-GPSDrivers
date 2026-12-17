@@ -135,7 +135,22 @@ enum class GPSRestartType {
 	 * whereas the other channels continue to search satellites. Once there is a sufficient number
 	 * of satellites with valid ephemeris, the receiver can calculate position and velocity data.
 	 */
-	Cold
+	Cold,
+
+	/**
+	 * GPS-only software reset of the position solution. The receiver drops to no fix briefly.
+	 */
+	GpsOnly,
+
+	/**
+	 * Stop all GNSS tracking, like an unplugged antenna. receive() reports no fix until GnssStart.
+	 */
+	GnssStop,
+
+	/**
+	 * Resume GNSS tracking after GnssStop.
+	 */
+	GnssStart
 };
 
 /** Callback function for platform-specific stuff.
@@ -230,6 +245,13 @@ public:
 	 * 	    0 success
 	 */
 	virtual int reset(GPSRestartType restart_type)	{ (void)restart_type; return -1; }
+
+	/**
+	 * Set the receiver measurement interval
+	 * @param interval_ms measurement interval, 0 to restore the driver's default
+	 * @return <0 failure (-1 not implemented), 0 success
+	 */
+	virtual int setMeasurementInterval(uint16_t interval_ms) { (void)interval_ms; return -1; }
 
 	virtual bool disableUbxMBRover() { return false; }
 	virtual bool enableUbxMBRover() { return false; }

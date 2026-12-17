@@ -244,6 +244,10 @@
 #define UBX_TX_CFG_RST_BBR_MODE_COLD_START      0xFFFF
 #define UBX_TX_CFG_RST_MODE_HARDWARE            0
 #define UBX_TX_CFG_RST_MODE_SOFTWARE            1
+#define UBX_TX_CFG_RST_MODE_GNSS_STOP           8
+#define UBX_TX_CFG_RST_MODE_GNSS_START          9
+
+#define UBX_MEAS_INTERVAL_MARGIN_MS             300 ///< receive() timeout margin over a set measurement interval
 
 /* TX CFG-GNSS message contents
  */
@@ -1024,6 +1028,7 @@ public:
 	int configure(unsigned &baudrate, const GPSConfig &config) override;
 	int receive(unsigned timeout) override;
 	int reset(GPSRestartType restart_type) override;
+	int setMeasurementInterval(uint16_t interval_ms) override;
 	bool disableUbxMBRover() override;
 	bool enableUbxMBRover() override;
 
@@ -1215,6 +1220,10 @@ private:
 	bool _got_posllh{false};
 	bool _got_velned{false};
 	bool _proto_ver_27_or_higher{false}; ///< true if protocol version 27 or higher detected
+	uint16_t _default_rate_meas_ms{0}; ///< measurement interval set by configure()
+	bool _gnss_stopped{false}; ///< GNSS stopped by reset(GnssStop): no navigation data until GnssStart
+	uint16_t _meas_interval_ms{0}; ///< measurement interval set by setMeasurementInterval(), 0 = default
+	uint16_t _receive_wait_ms{0}; ///< receive() timeout is at least this + margin: the longest interval since the last report
 	bool _cfg_valget_received{false};
 	bool _use_nav_pvt{false};
 

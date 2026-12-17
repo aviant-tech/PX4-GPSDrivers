@@ -573,6 +573,7 @@ int GPSDriverUBX::configureDevice(const GPSConfig &config, const int32_t uart2_b
 		rate_meas = (_board == Board::u_blox9_F9P) ? 100 : 125;
 	}
 
+	_default_rate_meas_ms = rate_meas;
 	cfgValset<uint16_t>(UBX_CFG_KEY_RATE_MEAS, rate_meas, cfg_valset_msg_size);
 	cfgValset<uint16_t>(UBX_CFG_KEY_RATE_NAV, 1, cfg_valset_msg_size);
 	cfgValset<uint8_t>(UBX_CFG_KEY_RATE_TIMEREF, 0, cfg_valset_msg_size);
@@ -1192,6 +1193,13 @@ GPSDriverUBX::receive(unsigned timeout)
 {
 	uint8_t buf[GPS_READ_BUFFER_SIZE];
 
+	/* wait for a measurement interval longer than the caller expects (setMeasurementInterval) */
+	const unsigned wait_timeout = (unsigned)_receive_wait_ms + UBX_MEAS_INTERVAL_MARGIN_MS;
+
+	if (_receive_wait_ms > 0 && wait_timeout > timeout) {
+		timeout = wait_timeout;
+	}
+
 	/* timeout additional to poll */
 	gps_abstime time_started = gps_absolute_time();
 
@@ -1204,6 +1212,7 @@ GPSDriverUBX::receive(unsigned timeout)
 		if (ready_to_return) {
 			_got_posllh = false;
 			_got_velned = false;
+			_receive_wait_ms = _meas_interval_ms;
 			return handled;
 		}
 
@@ -1237,6 +1246,15 @@ GPSDriverUBX::receive(unsigned timeout)
 
 		/* abort after timeout if no useful packets received */
 		if (time_started + timeout * 1000 < gps_absolute_time()) {
+			if (_gnss_stopped) {
+				/* No navigation data while GNSS is stopped: report no fix instead of a lost link */
+				_gps_position->timestamp = gps_absolute_time();
+				_gps_position->fix_type = 0;
+				_gps_position->satellites_used = 0;
+				_gps_position->vel_ned_valid = false;
+				return 1;
+			}
+
 			UBX_DEBUG("timed out, returning");
 			return -1;
 		}
@@ -2706,15 +2724,50 @@ GPSDriverUBX::reset(GPSRestartType restart_type)
 		_buf.payload_tx_cfg_rst.navBbrMask = UBX_TX_CFG_RST_BBR_MODE_COLD_START;
 		break;
 
+	case GPSRestartType::GpsOnly:
+		return softResetPosition() ? 0 : -2;
+
+	case GPSRestartType::GnssStop:
+		_buf.payload_tx_cfg_rst.resetMode = UBX_TX_CFG_RST_MODE_GNSS_STOP;
+		break;
+
+	case GPSRestartType::GnssStart:
+		_buf.payload_tx_cfg_rst.resetMode = UBX_TX_CFG_RST_MODE_GNSS_START;
+		break;
+
 	default:
 		return -2;
 	}
 
 	if (sendMessage(UBX_MSG_CFG_RST, (uint8_t *)&_buf, sizeof(_buf.payload_tx_cfg_rst))) {
+		if (restart_type == GPSRestartType::GnssStop || restart_type == GPSRestartType::GnssStart) {
+			_gnss_stopped = restart_type == GPSRestartType::GnssStop;
+		}
+
 		return 0;
 	}
 
 	return -2;
+}
+
+int
+GPSDriverUBX::setMeasurementInterval(uint16_t interval_ms)
+{
+	if (!_proto_ver_27_or_higher) {
+		return -1;
+	}
+
+	int cfg_valset_msg_size = initCfgValset();
+	cfgValset<uint16_t>(UBX_CFG_KEY_RATE_MEAS, interval_ms ? interval_ms : _default_rate_meas_ms, cfg_valset_msg_size);
+
+	if (!sendMessage(UBX_MSG_CFG_VALSET, (uint8_t *)&_buf, cfg_valset_msg_size)) {
+		return -2;
+	}
+
+	/* keep waiting for the old interval until the next report: the receiver may finish it first */
+	_receive_wait_ms = (interval_ms > _meas_interval_ms) ? interval_ms : _meas_interval_ms;
+	_meas_interval_ms = interval_ms;
+	return 0;
 }
 
 bool GPSDriverUBX::softResetPosition()
