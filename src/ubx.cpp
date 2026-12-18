@@ -1941,8 +1941,9 @@ GPSDriverUBX::payloadRxAddMonVer(const uint8_t b)
 			_ubx_version = fnv1_32_str(_buf.payload_rx_mon_ver_part1.swVersion, FNV1_32_INIT);
 			_ubx_version = fnv1_32_str(_buf.payload_rx_mon_ver_part1.hwVersion, _ubx_version);
 			UBX_DEBUG("VER hash 0x%08x", (uint16_t)_ubx_version);
-			UBX_DEBUG("VER hw  \"%10s\"", _buf.payload_rx_mon_ver_part1.hwVersion);
-			UBX_DEBUG("VER sw  \"%30s\"", _buf.payload_rx_mon_ver_part1.swVersion);
+			const auto &ver = _buf.payload_rx_mon_ver_part1;
+			GPS_INFO("u-blox hw version: %.*s", (int)sizeof(ver.hwVersion), ver.hwVersion);
+			GPS_INFO("u-blox sw version: %.*s", (int)sizeof(ver.swVersion), ver.swVersion);
 
 			// Device detection (See https://forum.u-blox.com/index.php/9432/need-help-decoding-ubx-mon-ver-hardware-string)
 			if (strncmp((const char *)_buf.payload_rx_mon_ver_part1.hwVersion, "00040005",
@@ -1983,7 +1984,8 @@ GPSDriverUBX::payloadRxAddMonVer(const uint8_t b)
 
 		if (buf_index == sizeof(ubx_payload_rx_mon_ver_part2_t) - 1) {
 			// Part 2 complete: decode Part 2 buffer
-			UBX_DEBUG("VER ext \" %30s\"", _buf.payload_rx_mon_ver_part2.extension);
+			GPS_INFO("u-blox version extension: %.*s", (int)sizeof(_buf.payload_rx_mon_ver_part2.extension),
+				 _buf.payload_rx_mon_ver_part2.extension);
 
 			// "FWVER=" Firmware of product category and version
 			const char *fwver_str = strstr((const char *)_buf.payload_rx_mon_ver_part2.extension, "FWVER=");
