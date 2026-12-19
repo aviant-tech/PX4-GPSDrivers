@@ -562,15 +562,18 @@ int GPSDriverUBX::configureDevice(const GPSConfig &config, const int32_t uart2_b
 	cfgValset<uint8_t>(UBX_CFG_KEY_ODO_OUTLPCOG, 0, cfg_valset_msg_size);
 
 	// measurement rate
-	// In case of F9P not in moving base mode we use 10Hz, in moving base mode 5Hz, otherwise 8Hz (receivers such as
-	// M9N can go higher as well, but the number of used satellites will be restricted to 16. Not mentioned in datasheet)
+	// 5Hz in moving base mode and on the F9P in every mode, otherwise 8Hz (receivers such as M9N can go higher as
+	// well, but the number of used satellites will be restricted to 16. Not mentioned in datasheet).
+	// Same rates as upstream gives our receivers: PX4/PX4-GPSDrivers#174 (F9P L1L2 at 5Hz in every mode; u-blox:
+	// max 5Hz with RTK on firmware >= 1.50) and #244 (moving base and rover at 5Hz on every board). On an upstream
+	// sync, take upstream's rate selection and drop this block.
 	int rate_meas;
 
-	if (_mode != UBXMode::Normal) {
-		rate_meas = 200; //5Hz for heading.
+	if (_mode != UBXMode::Normal || _board == Board::u_blox9_F9P) {
+		rate_meas = 200;
 
 	} else {
-		rate_meas = (_board == Board::u_blox9_F9P) ? 100 : 125;
+		rate_meas = 125;
 	}
 
 	cfgValset<uint16_t>(UBX_CFG_KEY_RATE_MEAS, rate_meas, cfg_valset_msg_size);
