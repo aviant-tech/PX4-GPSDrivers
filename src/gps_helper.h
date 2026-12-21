@@ -206,6 +206,7 @@ public:
 		OutputMode output_mode;
 		GNSSSystemsMask gnss_systems;
 		InterfaceProtocolsMask interface_protocols;
+		uint16_t meas_rate_ms{0}; ///< navigation measurement period [ms], 0 = driver default (only used by u-blox)
 	};
 
 
