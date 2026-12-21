@@ -569,12 +569,18 @@ int GPSDriverUBX::configureDevice(const GPSConfig &config, const int32_t uart2_b
 	// sync, take upstream's rate selection and drop this block.
 	int rate_meas;
 
-	if (_mode != UBXMode::Normal || _board == Board::u_blox9_F9P) {
+	if (config.meas_rate_ms > 0) {
+		// set by the user (GPS_UBX_RATE)
+		rate_meas = config.meas_rate_ms;
+
+	} else if (_mode != UBXMode::Normal || _board == Board::u_blox9_F9P) {
 		rate_meas = 200;
 
 	} else {
 		rate_meas = 125;
 	}
+
+	UBX_DEBUG("measurement period %i ms", rate_meas);
 
 	cfgValset<uint16_t>(UBX_CFG_KEY_RATE_MEAS, rate_meas, cfg_valset_msg_size);
 	cfgValset<uint16_t>(UBX_CFG_KEY_RATE_NAV, 1, cfg_valset_msg_size);
