@@ -570,7 +570,7 @@ int GPSDriverUBX::configureDevice(const GPSConfig &config, const int32_t uart2_b
 	int rate_meas;
 
 	if (config.meas_rate_ms > 0) {
-		// set by the user (GPS_UBX_RATE)
+		// set by the user (PX4: GPS_UBX_INTERVAL)
 		rate_meas = config.meas_rate_ms;
 
 	} else if (_mode != UBXMode::Normal || _board == Board::u_blox9_F9P) {
